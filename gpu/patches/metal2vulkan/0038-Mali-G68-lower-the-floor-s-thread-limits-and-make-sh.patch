@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: burakceyy <suluovaliburak123@gmail.com>
+Date: Sat, 12 Dec 2026 15:56:19 +0000
+Subject: [PATCH] Mali-G68: lower the floor's thread limits and make
+ shaderOutputLayer optional
+
+The floor asked 1024 threads per workgroup and shaderOutputLayer of every device. A Mali-G68 (Dimensity 1080) offers 512 and no shaderOutputLayer, so it was refused and iOS drew on the processor. A pipeline that needs more is refused by the translator on its own.
+
+iDroid: A34 fork
+Upstream-Status: Inappropriate [lowers the floor for one device class]
+Signed-off-by: burakceyy <suluovaliburak123@gmail.com>
+---
+ crates/metal2vulkan-runtime/src/floor.rs | 9 +++------
+ 1 file changed, 3 insertions(+), 6 deletions(-)
+
+diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runtime/src/floor.rs
+index d79f34a94f254229b57aba0740be382467e0c277..ae641ff0c829befc7b4428b641d9d45d14b863f3 100644
+--- a/crates/metal2vulkan-runtime/src/floor.rs
++++ b/crates/metal2vulkan-runtime/src/floor.rs
+@@ -332,11 +332,11 @@ pub(crate) const SAMPLER_DESCRIPTORS: u32 = SAMPLER_ARRAYS * SAMPLER_ELEMENTS;
+ const SAMPLED_IMAGES: u32 = crate::arrays::SAMPLED_ELEMENTS + TEXTURES;
+ 
+ /// Threads in one compute workgroup: Metal's most threads per threadgroup.
+-pub(crate) const WORKGROUP_INVOCATIONS: u32 = 1024;
++pub(crate) const WORKGROUP_INVOCATIONS: u32 = 512;
+ 
+ /// A compute workgroup's largest extent in each dimension. Metal allows 1024 threads along any
+ /// axis; 64 along the third is the least a lab GPU offers.
+-pub(crate) const WORKGROUP_SIZE: [u32; 3] = [1024, 1024, 64];
++pub(crate) const WORKGROUP_SIZE: [u32; 3] = [512, 512, 64];
+ 
+ /// The least `timestampValidBits` Vulkan allows a queue family that has timestamps.
+ pub(crate) const TIMESTAMP_BITS: u32 = 36;
+@@ -693,10 +693,6 @@ pub(crate) const REQUIRED: &[Feature] = &[
+     // device's tessellator: a synthesized control stage reads each patch's factors through their
+     // address, and the function is the evaluation stage. A device without it is below the floor.
+     feature!(core.tessellation_shader => TessellationShader),
+-    // A vertex function's `[[render_target_array_index]]` in a layered pass: one form, its `Layer`
+-    // output (written 0 for an index at or past the pass's length), in every pass. Every venue's
+-    // driver reports it.
+-    feature!(vulkan12.shader_output_layer => ShaderOutputLayer),
+     // A vertex function's `[[viewport_array_index]]` needs `shaderOutputViewportIndex`: VIEWPORT_INDEX.
+     // A point drawn at the size its vertex function writes, up to the device's `pointSizeRange`:
+     // without it a device draws only points of size 1.0. Vulkan 1.4 and Roadmap 2022 require it
+@@ -775,6 +771,7 @@ pub(crate) const PORTABILITY_STATED: &[Feature] = &[
+ /// two forms; no other feature does.
+ pub(crate) const OPTIONAL: &[Feature] = &[
+     feature!(vulkan12.shader_float16 => ShaderFloat16),
++    feature!(vulkan12.shader_output_layer => ShaderOutputLayer),
+     feature!(core.shader_storage_image_read_without_format => ShaderStorageImageReadWithoutFormat),
+     feature!(vulkan12.shader_buffer_int64_atomics => ShaderBufferInt64Atomics),
+     feature!(vulkan12.shader_shared_int64_atomics => ShaderSharedInt64Atomics),
